@@ -1,0 +1,5 @@
+{
+  "application": "administration",
+  "backend": "auth-service",
+  "frontend": "admin-console"
+}

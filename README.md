@@ -1,1 +1,142 @@
-# servicio-administracion-inventario
+# Servicio de Administración de TechDistribution
+
+Repositorio independiente de la aplicación de Administración. Contiene la
+consola web, el servicio central de autenticación y usuarios, y la
+infraestructura compartida de Kafka, proxy HTTPS y PostgreSQL para los
+ambientes de test y producción.
+
+## Identificación y procedencia
+
+| Dato | Valor |
+| --- | --- |
+| Responsable | Alexandro Jesus Ceron Aviles (`AlexAviles345`) |
+| Aplicación | `administration` |
+| Repositorio | <https://github.com/AlexAviles345/servicio-administracion-inventario> |
+| Repositorio origen | `C:\Users\CDS\Documents\Repositorios\inventory-purchases-platform` |
+| Rama origen | `experiment/split-apps-without-gateway` |
+| Commit origen | `28a3531e51ceca129a58cd9925d98d7da07e5649` |
+| Exportación | `tools/separated/export.mjs --app administration` |
+| Dominio de producción | <https://tech-distribution.duckdns.org> |
+| Dominio de test | <https://tech-distribution-test.duckdns.org:18443> |
+| Jobs Jenkins | `tech-distribution-administracion-test` / `tech-distribution-administracion-prod` |
+
+El código se importó y adaptó desde el commit indicado; no se presenta como
+una reimplementación desde cero. La [guía de separación](docs/plan-separacion.md)
+conserva el alcance y las decisiones compartidas por los tres repositorios.
+
+## Responsabilidades
+
+- Auth centralizado: login, refresh, logout, cuenta, cambio de contraseña,
+  usuarios, roles y asignaciones.
+- Roles existentes: `ADMIN`, `INVENTORY_MANAGER` y `PURCHASES_AGENT`.
+- Publicación transaccional de eventos de usuarios mediante outbox y Kafka.
+- Consola administrativa React/PWA con tokens de acceso solo en memoria y
+  cookies de refresh/CSRF.
+- Proxy Nginx común para las tres interfaces y las tres APIs, sin API Gateway.
+- Creación de Kafka y de las redes compartidas web, eventos y PostgreSQL.
+- En test/prod, propiedad de `postgres-shared`, con `auth_db` y `purchases_db`
+  aisladas por roles. Auth solo recibe credenciales de `auth_db`.
+- En desarrollo, PostgreSQL local de Auth publicado únicamente en
+  `127.0.0.1:5432`.
+
+Las rutas públicas conservan el mismo origen HTTPS: `/`, `/inventario/`,
+`/compras/`, `/api/auth/`, `/api/inventory/` y `/api/purchases/`.
+
+## Estructura
+
+```text
+apps/backend/auth-service/       NestJS, TypeORM, PostgreSQL y outbox
+apps/frontend/admin-console/     React, Vite, PWA y Nginx de frontend
+contracts/                       Contratos de eventos compartidos
+environments/development/        PostgreSQL y Kafka para desarrollo local
+environments/deployment/         Compose y ejemplos de test/prod
+infrastructure/kafka/            Configuración del broker y tópicos
+infrastructure/nginx/            Proxy HTTPS compartido
+tools/                           Despliegue y seeds idempotentes
+```
+
+## Desarrollo local
+
+Requisitos: Node.js 24, npm 11 y Docker Compose v2.
+
+```powershell
+npm run dev:infra
+
+Set-Location apps/backend/auth-service
+Copy-Item .env.example .env
+npm ci
+npm run migration:run
+npm run start:dev
+
+Set-Location ../../frontend/admin-console
+Copy-Item .env.example .env
+npm ci
+npm run dev
+```
+
+El `.env` de Auth debe definir un `JWT_SECRET` propio de desarrollo de al menos
+32 bytes. No se versionan `.env` reales, contraseñas, tokens ni certificados.
+Para detener la infraestructura local sin eliminar volúmenes:
+
+```powershell
+npm run dev:infra:down
+```
+
+## Validación
+
+Backend:
+
+```powershell
+Set-Location apps/backend/auth-service
+npm ci
+npm run format:check
+npm run lint
+npm run build
+npm test -- --runInBand
+```
+
+Frontend:
+
+```powershell
+Set-Location apps/frontend/admin-console
+npm ci
+npm run format:check
+npm run lint
+npm run typecheck
+npm test
+npm run build
+```
+
+La prueba E2E del backend requiere el PostgreSQL de desarrollo. Las pruebas de
+Kafka que usan un broker real se habilitan explícitamente con `KAFKA_E2E=true`.
+
+## Despliegue
+
+Los ejemplos versionados están en `environments/deployment/`. Las copias reales
+se almacenan fuera de Git como archivos secretos de Jenkins:
+
+| Ambiente | Rama | Jenkinsfile | Credencial |
+| --- | --- | --- | --- |
+| Test | `test` | `Jenkinsfile.test` | `administration-test-env` |
+| Producción | `prod` | `Jenkinsfile.prod` | `administration-prod-env` |
+
+Para validar una configuración sin mostrar secretos:
+
+```bash
+TARGET_ENV=test ENV_FILE=/ruta/administration.test.env node tools/deploy.mjs config
+TARGET_ENV=prod ENV_FILE=/ruta/administration.prod.env node tools/deploy.mjs config
+```
+
+Test ejecuta seeds del dominio `administration`; producción nunca ejecuta
+seeds de demostración. La primera entrega coordinada se despliega en orden
+Administración → Inventario → Compras.
+
+## Flujo de ramas
+
+`main` conserva solo el commit inicial. El desarrollo se integra mediante
+`feature/*` o `fix/*` hacia `develop`; las promociones son `develop` → `test`
+→ `prod`, siempre por pull request y con el check `application-ci` aprobado.
+
+Los enlaces de PR, SHAs promovidos, builds Jenkins y pruebas reales se agregan
+como evidencia cuando existan; una validación local de sintaxis o Compose no se
+documenta como despliegue en EC2.
