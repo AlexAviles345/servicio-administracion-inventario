@@ -1,0 +1,13 @@
+{
+  "application": "administration",
+  "client": "client",
+  "server": "server",
+  "source": {
+    "client": "apps/frontend/admin-console",
+    "server": "apps/backend/auth-service"
+  },
+  "components": {
+    "client": "admin-console",
+    "server": "auth-service"
+  }
+}
