@@ -141,6 +141,21 @@ Administración → Inventario → Compras.
 `feature/*` o `fix/*` hacia `develop`; las promociones son `develop` → `test`
 → `prod`, siempre por pull request y con el check `application-ci` aprobado.
 
-Los enlaces de PR, SHAs promovidos, builds Jenkins y pruebas reales se agregan
-como evidencia cuando existan; una validación local de sintaxis o Compose no se
-documenta como despliegue en EC2.
+## Evidencia de integración
+
+| Hito | Pull request | Merge en `develop` | Validación |
+| --- | --- | --- | --- |
+| Alcance y estructura | [#2](https://github.com/AlexAviles345/servicio-administracion-inventario/pull/2) | `dc14433` | Exportación `client/` + `server/` |
+| Servidor Auth | [#3](https://github.com/AlexAviles345/servicio-administracion-inventario/pull/3) | `7005cc2` | Formato, lint, build y 137 pruebas |
+| Cliente/PWA | [#4](https://github.com/AlexAviles345/servicio-administracion-inventario/pull/4) | `80dd16a` | Formato, lint, tipos, build y 31 pruebas |
+| PostgreSQL/Kafka/Nginx | [#5](https://github.com/AlexAviles345/servicio-administracion-inventario/pull/5) | `b1e98f9` | Compose de desarrollo, test y producción |
+| Seeds | [#6](https://github.com/AlexAviles345/servicio-administracion-inventario/pull/6) | `4060b42` | Sintaxis y bloqueos de seguridad |
+| CI/Jenkins | [#7](https://github.com/AlexAviles345/servicio-administracion-inventario/pull/7) | `dd54579` | `application-ci` aprobado |
+
+El [CI de `develop`](https://github.com/AlexAviles345/servicio-administracion-inventario/actions/runs/47860736221)
+validó definiciones de despliegue, cliente y servidor en 1m10s. El exportador
+de procedencia corresponde a `64059842ee662c174225af21bc1969cb01e6385e`.
+
+Estas comprobaciones no se presentan como despliegue real. Siguen pendientes
+la ejecución de Jenkins, DNS, certificados, `nginx -t`, seeds y recorrido
+completo en EC2.
