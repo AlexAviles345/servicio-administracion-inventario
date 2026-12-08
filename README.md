@@ -156,6 +156,18 @@ El [CI de `develop`](https://github.com/AlexAviles345/servicio-administracion-in
 validó definiciones de despliegue, cliente y servidor en 1m10s. El exportador
 de procedencia corresponde a `64059842ee662c174225af21bc1969cb01e6385e`.
 
+### Sincronización funcional posterior
+
+El 7 de diciembre de 2026 se sincronizaron desde
+`experiment/split-apps-without-gateway` las correcciones posteriores que
+corresponden a Administración: rutas locales sin accesos cruzados, familias de
+sesión renovable por aplicación y la nueva experiencia de perfil/Seguridad. La
+referencia revisada fue `7fd256c4aec559d154def6e7b8e0251c893dae27`.
+
+La sincronización se aplicó de forma selectiva sobre `client/` y `server/`; no
+regeneró el repositorio ni reemplazó sus dominios, credenciales, pipelines,
+Compose, Nginx, evidencia o documentación de procedencia.
+
 Estas comprobaciones no se presentan como despliegue real. Siguen pendientes
 la ejecución de Jenkins, DNS, certificados, `nginx -t`, seeds y recorrido
 completo en EC2.
