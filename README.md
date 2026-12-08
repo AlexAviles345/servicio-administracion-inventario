@@ -34,8 +34,12 @@ conserva el alcance y las decisiones compartidas por los tres repositorios.
   cookies de refresh/CSRF.
 - Proxy Nginx común para las tres interfaces y las tres APIs, sin API Gateway.
 - Creación de Kafka y de las redes compartidas web, eventos y PostgreSQL.
-- En test/prod, propiedad de `postgres-shared`, con `auth_db` y `purchases_db`
-  aisladas por roles. Auth solo recibe credenciales de `auth_db`.
+- Propiedad del único PostgreSQL de test y prod (`postgres-shared`, proyecto
+  `td-postgres`, `environments/deployment/compose.postgres.yml`), con
+  `auth_db_<amb>` y `purchases_db_<amb>` aisladas por roles y por ambiente. Auth
+  solo recibe credenciales de su `auth_db_<amb>`. Desplegar o detener la app no
+  recrea ni detiene la base; `POSTGRES_ADMIN_PASSWORD` debe ser igual en test y
+  prod.
 - En desarrollo, PostgreSQL local de Auth publicado únicamente en
   `127.0.0.1:5432`.
 
