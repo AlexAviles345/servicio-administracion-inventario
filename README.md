@@ -45,10 +45,13 @@ Las rutas públicas comparten el mismo origen HTTPS: `/front-1/` (Administració
 `/api-N/` a la ruta interna del servidor (`/api/auth`, `/api/inventory`,
 `/api/purchases`), que no es accesible desde fuera.
 
-El Nginx de prod es el único que escucha en `80/443` y atiende también el dominio
-de test: lo reenvía al Nginx de test por la red `td-ingress`
-(`environments/deployment/compose.prod.yml` y `test-ingress.conf.template`). Así
-test se abre como prod, sin puerto en la URL, conservando su TLS, bases y secretos.
+Hay un único Nginx, en el despliegue de prod (`environments/deployment/compose.prod.yml`,
+junto con Certbot). Escucha en `80/443` y tiene un `server` por dominio con las
+mismas rutas (`nginx.conf.template` y `edge-server.conf`). Llega a los servicios de
+cada ambiente por la red `td-ingress`, donde cada API y cliente de los tres repos
+tiene un alias `td-prod-*` o `td-test-*`. Test no tiene Nginx ni publica puertos y
+se abre como prod, sin puerto en la URL; sus bases y secretos siguen separados. Un
+cambio de Nginx llega a ambos ambientes al desplegar prod.
 
 ## Estructura
 

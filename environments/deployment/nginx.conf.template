@@ -1,4 +1,9 @@
-limit_req_zone $binary_remote_addr zone=auth_sessions:1m rate=${AUTH_SESSION_RATE};
+# Único Nginx público (solo en Administración prod, compose.prod.yml).
+# Atiende los dos dominios y envía cada uno a los servicios de su ambiente por la
+# red td-ingress, donde cada servicio tiene un alias td-prod-* o td-test-*.
+# DNS dinámico: prod inicia aunque test no esté desplegado; entonces test responde 503.
+# Contador separado por cliente y dominio, para que test no consuma el límite de prod.
+limit_req_zone $binary_remote_addr$host zone=auth_sessions:1m rate=${AUTH_SESSION_RATE};
 
 server {
     listen 8080;
@@ -10,39 +15,41 @@ server {
 }
 
 server {
-    listen 8443 ssl;
-    resolver 127.0.0.11 valid=10s ipv6=off;
-    set $frontend_admin http://frontend-admin:8080;
-    set $frontend_inventory http://frontend-inventory:8080;
-    set $frontend_purchases http://frontend-purchases:8080;
-    set $auth_backend http://auth:3001;
-    set $inventory_backend http://inventory:8081;
-    set $purchases_backend http://purchases:8000;
-    server_name ${PUBLIC_HOST};
+    listen 8080;
+    server_name ${TEST_PUBLIC_HOST};
     server_tokens off;
-    absolute_redirect off;
+    location /.well-known/acme-challenge/ { root /var/www/certbot; }
+    location / { return 308 https://${TEST_PUBLIC_HOST}$request_uri; }
+}
+
+# Producción. Primer servidor 8443: también atiende nombres desconocidos.
+server {
+    listen 8443 ssl;
+    server_name ${PUBLIC_HOST};
+    resolver 127.0.0.11 valid=10s ipv6=off;
+    set $frontend_admin http://td-prod-frontend-admin:8080;
+    set $frontend_inventory http://td-prod-frontend-inventory:8080;
+    set $frontend_purchases http://td-prod-frontend-purchases:8080;
+    set $auth_backend http://td-prod-auth:3001;
+    set $inventory_backend http://td-prod-inventory:8081;
+    set $purchases_backend http://td-prod-purchases:8000;
     ssl_certificate /etc/letsencrypt/live/${TLS_CERT_NAME}/fullchain.pem;
     ssl_certificate_key /etc/letsencrypt/live/${TLS_CERT_NAME}/privkey.pem;
-    ssl_protocols TLSv1.2 TLSv1.3;
-    ssl_session_cache shared:TLS:10m;
-    ssl_session_timeout 1d;
-    ssl_session_tickets off;
-    client_max_body_size 2m;
+    include /etc/nginx/snippets/edge-server.conf;
+}
 
-    add_header Strict-Transport-Security 'max-age=31536000' always;
-    add_header X-Content-Type-Options nosniff always;
-    add_header Referrer-Policy strict-origin-when-cross-origin always;
-    add_header X-Frame-Options DENY always;
-
-    include /etc/nginx/snippets/api-routes.conf;
-    location ~ ^/api-[123]/openapi\.json$ { return 404; }
-    # front-1 Administración, front-2 Inventario y front-3 Compras.
-    location = / { return 308 /front-1/; }
-    location = /front-1 { return 308 /front-1/; }
-    location = /front-2 { return 308 /front-2/; }
-    location = /front-3 { return 308 /front-3/; }
-    location /front-1/ { proxy_pass $frontend_admin; }
-    location /front-2/ { proxy_pass $frontend_inventory; }
-    location /front-3/ { proxy_pass $frontend_purchases; }
-    location / { return 404; }
+# Test: mismas rutas, servicios de test.
+server {
+    listen 8443 ssl;
+    server_name ${TEST_PUBLIC_HOST};
+    resolver 127.0.0.11 valid=10s ipv6=off;
+    set $frontend_admin http://td-test-frontend-admin:8080;
+    set $frontend_inventory http://td-test-frontend-inventory:8080;
+    set $frontend_purchases http://td-test-frontend-purchases:8080;
+    set $auth_backend http://td-test-auth:3001;
+    set $inventory_backend http://td-test-inventory:8081;
+    set $purchases_backend http://td-test-purchases:8000;
+    ssl_certificate /etc/letsencrypt/live/${TLS_CERT_NAME}/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/${TLS_CERT_NAME}/privkey.pem;
+    include /etc/nginx/snippets/edge-server.conf;
 }
