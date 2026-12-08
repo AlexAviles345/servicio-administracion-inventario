@@ -20,6 +20,7 @@ server {
     set $purchases_backend http://purchases:8000;
     server_name ${PUBLIC_HOST};
     server_tokens off;
+    absolute_redirect off;
     ssl_certificate /etc/letsencrypt/live/${TLS_CERT_NAME}/fullchain.pem;
     ssl_certificate_key /etc/letsencrypt/live/${TLS_CERT_NAME}/privkey.pem;
     ssl_protocols TLSv1.2 TLSv1.3;
@@ -34,10 +35,14 @@ server {
     add_header X-Frame-Options DENY always;
 
     include /etc/nginx/snippets/api-routes.conf;
-    location ~ ^/api/(auth|inventory|purchases)/openapi\.json$ { return 404; }
-    location = /inventario { return 308 /inventario/; }
-    location = /compras { return 308 /compras/; }
-    location /inventario/ { proxy_pass $frontend_inventory; }
-    location /compras/ { proxy_pass $frontend_purchases; }
-    location / { proxy_pass $frontend_admin; }
+    location ~ ^/api-[123]/openapi\.json$ { return 404; }
+    # front-1 Administración, front-2 Inventario y front-3 Compras.
+    location = / { return 308 /front-1/; }
+    location = /front-1 { return 308 /front-1/; }
+    location = /front-2 { return 308 /front-2/; }
+    location = /front-3 { return 308 /front-3/; }
+    location /front-1/ { proxy_pass $frontend_admin; }
+    location /front-2/ { proxy_pass $frontend_inventory; }
+    location /front-3/ { proxy_pass $frontend_purchases; }
+    location / { return 404; }
 }

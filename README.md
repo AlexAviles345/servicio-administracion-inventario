@@ -17,7 +17,7 @@ ambientes de test y producción.
 | Commit origen | `64059842ee662c174225af21bc1969cb01e6385e` |
 | Exportación | `tools/separated/export.mjs --app administration` |
 | Dominio de producción | <https://tech-distribution.duckdns.org> |
-| Dominio de test | <https://tech-distribution-test.duckdns.org:18443> |
+| Dominio de test | <https://tech-distribution-test.duckdns.org> |
 | Jobs Jenkins | `tech-distribution-administracion-test` / `tech-distribution-administracion-prod` |
 
 El código se importó y adaptó desde el commit indicado; no se presenta como
@@ -39,8 +39,16 @@ conserva el alcance y las decisiones compartidas por los tres repositorios.
 - En desarrollo, PostgreSQL local de Auth publicado únicamente en
   `127.0.0.1:5432`.
 
-Las rutas públicas conservan el mismo origen HTTPS: `/`, `/inventario/`,
-`/compras/`, `/api/auth/`, `/api/inventory/` y `/api/purchases/`.
+Las rutas públicas comparten el mismo origen HTTPS: `/front-1/` (Administración),
+`/front-2/` (Inventario), `/front-3/` (Compras), `/api-1/` (Auth), `/api-2/`
+(Inventario) y `/api-3/` (Compras); `/` redirige a `/front-1/`. Nginx traduce cada
+`/api-N/` a la ruta interna del servidor (`/api/auth`, `/api/inventory`,
+`/api/purchases`), que no es accesible desde fuera.
+
+El Nginx de prod es el único que escucha en `80/443` y atiende también el dominio
+de test: lo reenvía al Nginx de test por la red `td-ingress`
+(`environments/deployment/compose.prod.yml` y `test-ingress.conf.template`). Así
+test se abre como prod, sin puerto en la URL, conservando su TLS, bases y secretos.
 
 ## Estructura
 
