@@ -1,4 +1,9 @@
-import { Boxes, CircleCheck, CircleOff, PackageCheck } from 'lucide-react';
+import {
+  CircleCheck,
+  CircleOff,
+  PackageCheck,
+  PackageSearch,
+} from 'lucide-react';
 
 import { Card, CardContent } from '@shared/components/ui/card';
 
@@ -12,7 +17,7 @@ export function ProductsSummaryCards({
   total: number;
 }) {
   const cards = [
-    { label: 'Productos encontrados', value: total, icon: Boxes },
+    { label: 'Productos encontrados', value: total, icon: PackageSearch },
     {
       label: 'Activos en página',
       value: products.filter((product) => product.active).length,
