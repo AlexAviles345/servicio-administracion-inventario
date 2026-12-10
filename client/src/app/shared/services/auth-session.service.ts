@@ -1,9 +1,10 @@
 import type { IssuedTokenEntry } from '@shared/types/auth-session.types';
+import { ENV_NAME_SUFFIX } from '@shared/config/environment';
 import { apiRequest } from './http-client';
 
-const CSRF_COOKIE = 'td_csrf_console';
-const REFRESH_LOCK = 'techdistribution-auth-refresh-console';
-export const SESSION_CHANNEL_NAME = 'techdistribution-session-console';
+const CSRF_COOKIE = `td_csrf_console${ENV_NAME_SUFFIX}`;
+const REFRESH_LOCK = `techdistribution-auth-refresh-console${ENV_NAME_SUFFIX}`;
+export const SESSION_CHANNEL_NAME = `techdistribution-session-console${ENV_NAME_SUFFIX}`;
 
 interface SessionMessage {
   type: 'logout';
