@@ -126,6 +126,8 @@ services:
       DB_PASSWORD: ${AUTH_DB_PASSWORD:?Configura AUTH_DB_PASSWORD}
       KAFKA_BOOTSTRAP_SERVERS: kafka:29092
       NODE_OPTIONS: --max-old-space-size=256
+      # Test comparte dominio con prod: sus cookies llevan sufijo para no pisarse.
+      ENV_SUFFIX: ${ENV_SUFFIX:-}
     entrypoint: []
     command:
       - node
@@ -156,6 +158,9 @@ services:
   frontend-admin:
     build:
       context: ../../client
+      args:
+        # tools/deploy.mjs: vacío en prod (/front-1/) y -test en test (/front-1-test/).
+        VITE_ENV_SUFFIX: ${ENV_SUFFIX:-}
     image: ${IMAGE_PREFIX:-techdistribution}/admin-console:${IMAGE_TAG:?Configura IMAGE_TAG}
     restart: unless-stopped
     networks:

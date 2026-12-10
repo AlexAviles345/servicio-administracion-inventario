@@ -7,6 +7,8 @@ COPY package.json package-lock.json ./
 RUN npm ci --ignore-scripts
 
 COPY . .
+# Empty in prod; -test in test (built for /front-1-test/, served here as /front-1/).
+ARG VITE_ENV_SUFFIX=""
 RUN npm run build
 
 FROM nginxinc/nginx-unprivileged:1.27-alpine

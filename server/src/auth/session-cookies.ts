@@ -8,12 +8,17 @@ export function sessionCookieScope(system?: SystemCode): SessionCookieScope {
   return system ?? 'CONSOLE';
 }
 
+// Test shares the prod domain, so its cookies need different names.
+function environmentCookieSuffix(): string {
+  return process.env.ENV_SUFFIX === '-test' ? '_test' : '';
+}
+
 export function refreshCookieName(scope: SessionCookieScope): string {
-  return `td_refresh_${scope.toLowerCase()}`;
+  return `td_refresh_${scope.toLowerCase()}${environmentCookieSuffix()}`;
 }
 
 export function csrfCookieName(scope: SessionCookieScope): string {
-  return `td_csrf_${scope.toLowerCase()}`;
+  return `td_csrf_${scope.toLowerCase()}${environmentCookieSuffix()}`;
 }
 
 export function readCookie(request: Request, name: string): string | undefined {

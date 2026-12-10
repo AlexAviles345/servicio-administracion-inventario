@@ -17,7 +17,7 @@ ambientes de test y producción.
 | Commit origen | `64059842ee662c174225af21bc1969cb01e6385e` |
 | Exportación | `tools/separated/export.mjs --app administration` |
 | Dominio de producción | <https://tech-distribution.duckdns.org> |
-| Dominio de test | <https://tech-distribution-test.duckdns.org> |
+| Rutas de test | <https://tech-distribution.duckdns.org/front-1-test/> (APIs en `/api-N-test/`) |
 | Jobs Jenkins | `tech-distribution-administracion-test` / `tech-distribution-administracion-prod` |
 
 El código se importó y adaptó desde el commit indicado; no se presenta como
