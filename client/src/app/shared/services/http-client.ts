@@ -15,6 +15,7 @@ import type {
   PaginationMeta,
 } from '@shared/types/api-envelope.types';
 import type { SystemCode } from '@shared/types/auth-session.types';
+import { withEnvironmentApiPath } from '@shared/config/environment';
 import { GatewayApiError, normalizeGatewayError } from './gateway-api-error';
 
 interface GatewayRequestMetadata {
@@ -38,8 +39,8 @@ export interface GatewayResult<T> {
 }
 
 function inferRequiredSystem(url?: string): SystemCode | undefined {
-  if (url?.startsWith('/api-2/')) return 'INVENTORY';
-  if (url?.startsWith('/api-3/')) return 'PURCHASES';
+  if (url && /^\/api-2(-test)?\//.test(url)) return 'INVENTORY';
+  if (url && /^\/api-3(-test)?\//.test(url)) return 'PURCHASES';
   return undefined;
 }
 
@@ -108,6 +109,8 @@ gatewayClient.interceptors.request.use((request) => {
   }
 
   config.headers = headers;
+  // After resolveSession, which reads the /api-N/ prefix of the original URL.
+  if (config.url) config.url = withEnvironmentApiPath(config.url);
   return config;
 });
 
